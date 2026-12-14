@@ -1,0 +1,39 @@
+name: Build validation
+
+on:
+  push:
+    branches:
+      - jhc-sync-reseam
+  pull_request:
+    branches:
+      - jhc-sync-reseam
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+      - name: Bash syntax
+        run: |
+          for script in build.sh utils.sh build-termux.sh lib/*.sh; do
+            if ! bash -n "$script"; then
+              echo "Syntax failure in $script; parser context follows:"
+              bash -nv "$script" > /tmp/bash-parse.log 2>&1 || true
+              tail -n 100 /tmp/bash-parse.log
+              exit 1
+            fi
+          done
+      - name: Python tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+      - name: Download validation regression tests
+        run: bash scripts/test_download_validation.sh
+      - name: Whitespace validation
+        run: git diff --check
