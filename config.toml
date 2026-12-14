@@ -1,0 +1,140 @@
+enable-update-checks = false
+enable-module-update = false
+parallel-jobs = 1
+reseam-cli-source = "Reseam/reseam"
+reseam-cli-version = "latest"
+
+[YouTube-RVX-Anddea]
+enabled = false
+app-name = "youtube"
+patches-source = "anddea/revanced-patches"
+patches-version = "dev"
+reseam-args = [
+  "--option", "GmsCore support.gmsCoreVendorGroupId=app.revanced",
+  "--option", "GmsCore support.packageNameYouTube=app.rvx.android.youtube",
+]
+rv-brand = "rvx-anddea"
+build-mode = "apk"
+included-patches = "'Change version code'"
+excluded-patches = ""
+remove-rv-integrations-checks = false
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[YouTube-Darker-MaterialYou-RVX-Anddea]
+app-name = "youtube-darker-materialyou"
+pkg-name = "com.google.android.youtube"
+version = "auto"
+patches-source = "anddea/revanced-patches"
+patches-version = "dev"
+reseam-args = [
+  "--option", "GmsCore support.gmsCoreVendorGroupId=app.revanced",
+  "--option", "GmsCore support.packageNameYouTube=app.rvx.android.youtube",
+  "--option", "Theme.darkThemeColor=@color/m3_ref_palette_dynamic_neutral_variant6",
+  "--option", "Theme.lightThemeColor=@color/m3_ref_palette_dynamic_neutral_variant98",
+]
+rv-brand = "rvx-anddea"
+
+build-mode = "apk"
+included-patches = "'Change version code'"
+excluded-patches = ""
+remove-rv-integrations-checks = false
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[YouTube-Morphe]
+enabled = false
+app-name = "youtube"
+patches-source = "MorpheApp/morphe-patches"
+cli-source = "MorpheApp/morphe-cli"
+build-mode = "apk"
+rv-brand = "morphe"
+
+included-patches = "'Disable Play Store updates'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[YouTube-Darker-MaterialYou-Morphe]
+app-name = "youtube-darker-materialyou"
+pkg-name = "com.google.android.youtube"
+version = "auto"
+patches-source = "MorpheApp/morphe-patches"
+cli-source = "MorpheApp/morphe-cli"
+build-mode = "apk"
+rv-brand = "morphe"
+patcher-args = "-e 'Theme' -OdarkThemeColor=@color/m3_ref_palette_dynamic_neutral_variant6 -OlightThemeColor=@color/m3_ref_palette_dynamic_neutral_variant98"
+included-patches = "'Disable Play Store updates'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[MaterialYou-rv]
+enabled = false
+app-name = "materiialyou"
+cli-source = "ReVanced/revanced-cli"
+build-mode = "apk"
+rv-brand = "rv"
+patcher-args = "-e 'Theme' -O'Dark theme background color'=@android:color/system_neutral1_900 -O'Light theme background color'=@android:color/system_neutral1_50"
+included-patches = "'Change version code'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[Darker-MaterialYou-rv]
+enabled = false
+app-name = "d-arker-materiiialyou"
+cli-source = "ReVanced/revanced-cli"
+build-mode = "apk"
+rv-brand = "rv"
+patcher-args = "-e 'Theme' -O'Dark theme background color'=@color/m3_ref_palette_dynamic_neutral_variant6 -O'Light theme background color'=@color/m3_ref_palette_dynamic_neutral_variant98"
+included-patches = "'Change version code'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[Black-rv]
+enabled = false
+app-name = "blaack"
+cli-source = "ReVanced/revanced-cli"
+build-mode = "apk"
+rv-brand = "rv"
+patcher-args = "-e 'Theme' -O'Dark theme background color'=@android:color/black"
+included-patches = "'Change version code'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[Dark-rv]
+enabled = false
+app-name = "daark"
+cli-source = "ReVanced/revanced-cli"
+build-mode = "apk"
+rv-brand = "rv"
+patcher-args = "-e 'Theme' -O'Dark theme background color'=#FF0F0F0F"
+included-patches = "'Change version code'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[Grey-rv]
+enabled = false
+app-name = "grrey"
+cli-source = "ReVanced/revanced-cli"
+build-mode = "apk"
+rv-brand = "rv"
+patcher-args = "-e 'Theme' -O'Dark theme background color'=#FF212121"
+included-patches = "'Change version code'"
+excluded-patches = "'Change header' 'Custom branding'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
+[BlackA6-7]
+enabled = false
+patches-version = "dev"
+remove-rv-integrations-checks = false
+app-name = "bllack"
+patches-source = "kitadai31/revanced-patches-android6-7"
+cli-source = "inotia00/revanced-cli"
+rv-brand = "rvx-a6-7"
+version = "17.34.36"
+patcher-args = "-e 'Theme' -OdarkThemeBackgroundColor=@android:color/black"
+build-mode = "apk"
+included-patches = ""
+excluded-patches = "'Custom branding icon for YouTube' 'Custom branding name for YouTube' 'Custom header for YouTube'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube/"
+[DarkA6-7]
+enabled = false
+patches-version = "dev"
+remove-rv-integrations-checks = false
+app-name = "darrk"
+patches-source = "kitadai31/revanced-patches-android6-7"
+cli-source = "inotia00/revanced-cli"
+rv-brand = "rvx-a6-7"
+version = "17.34.36"
+build-mode = "apk"
+included-patches = ""
+excluded-patches = "'Theme' 'Custom branding icon for YouTube' 'Custom branding name for YouTube' 'Custom header for YouTube'"
+apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube/"
