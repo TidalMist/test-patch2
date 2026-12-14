@@ -1,0 +1,284 @@
+name: Build Modules
+on:
+  workflow_call:
+    inputs:
+      from_ci:
+        type: boolean
+        required: false
+        default: true
+      publish:
+        type: boolean
+        required: false
+        default: true
+
+  push:
+    branches:
+      - test/apkmirror-cfb
+    paths:
+      - 'build.sh'
+      - 'utils.sh'
+      - 'build-termux.sh'
+      - 'lib/**'
+      - 'scripts/**'
+      - '.github/workflows/**'
+      - 'CONFIG.md'
+      - 'config.toml'
+      - 'config.json'
+      - 'profiles/**'
+
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish APKs to regular GitHub Releases
+        type: boolean
+        required: true
+        default: true
+
+# Prevent concurrent builds from racing while uploading the same release assets.
+concurrency:
+  group: build-modules-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    permissions: write-all
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: "zulu"
+          java-version: "21"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: true
+
+      - name: Restore build downloads cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            temp
+            module/bin
+          # v4 intentionally starts with an empty cache after APKMirror verification.
+          key: build-downloads-v4-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}
+          restore-keys: |
+            build-downloads-v4-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Install Playwright Chromium fallback
+        run: |
+          npm install --no-save --package-lock=false playwright@1.66.0
+          npx --no-install playwright install chromium
+
+      - name: Validate shell syntax
+        run: |
+          for script in utils.sh build.sh lib/*.sh; do
+            bash -n "$script"
+          done
+          node --check scripts/apkmirror_browser_download.mjs
+
+      - name: Update config
+        if: ${{ inputs.from_ci }}
+        run: |
+          if git checkout origin/update build.md; then
+            UPDATE_CFG=$(bash ./build.sh config.toml --config-update)
+            if [ "$UPDATE_CFG" ]; then
+              echo "$UPDATE_CFG" > config.json
+            fi
+          fi
+
+      - name: Start FlareSolverr
+        run: |
+          docker run -d --name flaresolverr -p 8191:8191 -e LOG_LEVEL=warn ghcr.io/flaresolverr/flaresolverr:v3.5.2
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:8191/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs flaresolverr
+          exit 1
+
+      - name: Start CloudflareBypassForScraping
+        continue-on-error: true
+        run: |
+          if ! docker run -d --name cloudflarebypass -p 127.0.0.1:8000:8000 ghcr.io/sarperavci/cloudflarebypassforscraping:latest; then
+            echo "::warning::Could not start CloudflareBypassForScraping; APKMirror will still try direct requests and FlareSolverr."
+            exit 0
+          fi
+          for attempt in {1..45}; do
+            if curl -sS --max-time 5 -o /dev/null http://127.0.0.1:8000/; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs cloudflarebypass
+          echo "::warning::CloudflareBypassForScraping did not become ready; APKMirror will continue without this fallback."
+
+      - name: Build modules/APKs
+        run: if [ -f "config.json" ]; then bash ./build.sh config.json; else bash ./build.sh config.toml; fi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: $GITHUB_REPOSITORY
+          APKMIRROR_FLARESOLVERR_URL: http://127.0.0.1:8191/v1
+          APKMIRROR_CFB_URL: http://127.0.0.1:8000/html
+          APKMIRROR_CFB_COOKIES_URL: http://127.0.0.1:8000/cookies
+
+      - name: Get output
+        id: get_output
+        run: |
+          DELIM="$(openssl rand -hex 3)"
+
+          RVX_PATCHES_TAG="$(grep -Pom1 '(?<=Reseam patches: anddea/revanced-patches@v)[^[:space:]]+' build.md || true)"
+          RVX_RESEAM_CLI="$(grep -Pom1 '(?<=CLI: Reseam )[^[:space:]]+' build.md || true)"
+          if find build | grep -q .*rvx-anddea.apk; then
+          if [[ -z "$RVX_PATCHES_TAG" || -z "$RVX_RESEAM_CLI" ]]; then
+            echo "Missing Reseam release metadata for rvx-anddea outputs." >&2
+            exit 1
+          fi
+          echo "RVX_LOG<<${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"
+          grep -Pom1 '(?<=a: ).*' build.md >> "$GITHUB_OUTPUT"
+          echo "[Changelog](https://github.com/anddea/revanced-patches/releases/tag/v${RVX_PATCHES_TAG})" >> "$GITHUB_OUTPUT"
+          echo "CLI: Reseam ${RVX_RESEAM_CLI}" >> "$GITHUB_OUTPUT"
+          echo "Patches: anddea ${RVX_PATCHES_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Install [ReVanced GmsCore](https://github.com/ReVanced/GmsCore/releases) for non-root YouTube" >> "$GITHUB_OUTPUT"
+          echo "${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"; fi
+
+          if find build | grep -q .*rv.apk; then
+          echo "RV_LOG<<${DELIM}${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"
+          grep -Pom1 '(?<=v: ).*' build.md >> "$GITHUB_OUTPUT"
+          echo '[Changelog](https://github.com/ReVanced/revanced-patches/releases/tag/v'$(grep -Pom1 '(?<=d\/revanced-patches\/patches-).*(?=\.rvp)' build.md)')' >> "$GITHUB_OUTPUT"
+          echo CLI: ReVanced $(grep -Pom1 '(?<=d\/revanced-cli\/revanced-cli-).*((?=-all\.jar)|(?=(?<!-all)\.jar))' build.md) >> "$GITHUB_OUTPUT"
+          echo Patches: ReVanced $(grep -Pom1 '(?<=d\/revanced-patches\/patches-).*(?=\.rvp)' build.md) >> "$GITHUB_OUTPUT"
+          echo "Install [Microg](https://github.com/MorpheApp/MicroG-RE/releases) for non-root YouTube" >> "$GITHUB_OUTPUT"
+          echo "${DELIM}${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"; fi
+
+          if find build | grep -q .*morphe.apk; then
+          echo "MORPHE_LOG<<${DELIM}${DELIM}${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"
+          grep -Pom1 '(?<=e: ).*' build.md >> "$GITHUB_OUTPUT"
+          echo '[Changelog](https://github.com/MorpheApp/morphe-patches/releases/tag/v'$(grep -Pom1 '(?<=p\/morphe-patches\/patches-).*(?=\.mpp)' build.md)')' >> "$GITHUB_OUTPUT"
+          echo CLI: Morphe $(grep -Pom1 '(?<=p\/morphe-cli\/morphe-desktop-).*((?=-all\.jar)|(?=(?<!-all)\.jar))' build.md) >> "$GITHUB_OUTPUT"
+          echo Patches: Morphe $(grep -Pom1 '(?<=p\/morphe-patches\/patches-).*(?=\.mpp)' build.md) >> "$GITHUB_OUTPUT"
+          echo "Install [Microg](https://github.com/MorpheApp/MicroG-RE/releases) for non-root YouTube" >> "$GITHUB_OUTPUT"
+          echo "${DELIM}${DELIM}${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"; fi
+
+          if find build | grep -q .*rvx-a6-7.apk; then
+          echo "RVX_A6_7_LOG<<${DELIM}${DELIM}${DELIM}${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"
+          grep -Pom1 '(?<=7: ).*' build.md >> "$GITHUB_OUTPUT"
+          echo '[Changelog](https://github.com/kitadai31/revanced-patches-android6-7/releases/tag/v'$(grep -Pom1 '(?<=1\/revanced-patches-android6-7\/patches-).*(?=\.rvp)' build.md)')' >> "$GITHUB_OUTPUT"
+          echo CLI: inotia00 $(grep -Pom1 '(?<=0\/revanced-cli\/revanced-cli-).*((?=-all\.jar)|(?=(?<!-all)\.jar))' build.md) >> "$GITHUB_OUTPUT"
+          echo Patches: kitadai31 $(grep -Pom1 '(?<=1\/revanced-patches-android6-7\/patches-).*(?=\.rvp)' build.md) >> "$GITHUB_OUTPUT"
+          echo "Install [Microg](https://github.com/ReVanced/GmsCore/releases) for non-root YouTube" >> "$GITHUB_OUTPUT"
+          echo "${DELIM}${DELIM}${DELIM}${DELIM}${DELIM}" >> "$GITHUB_OUTPUT"; fi
+          
+          # Profiles may be disabled independently. Missing patch sources must not
+          # make output collection fail when another engine built successfully.
+          RVX_TAG=""
+          if [[ -n "${RVX_PATCHES_TAG:-}" ]]; then
+            RVX_TAG="v${RVX_PATCHES_TAG}-rvx-anddea"
+          fi
+          RV_TAG="$(grep -Pom1 '(?<=d\/revanced-patches\/patches-).*(?=\.rvp)' build.md || true)"
+          if [[ -n "$RV_TAG" ]]; then RV_TAG="${RV_TAG}-rv"; fi
+          MORPHE_TAG="$(grep -Pom1 '(?<=p\/morphe-patches\/patches-).*(?=\.mpp)' build.md || true)"
+          if [[ -n "$MORPHE_TAG" ]]; then MORPHE_TAG="${MORPHE_TAG}-morphe"; fi
+          RVX_A6_7_TAG="$(grep -Pom1 '(?<=1\/revanced-patches-android6-7\/patches-).*(?=\.rvp)' build.md || true)"
+          if [[ -n "$RVX_A6_7_TAG" ]]; then RVX_A6_7_TAG="${RVX_A6_7_TAG}-rvx-a6-7"; fi
+          echo "RVX_TAG=$RVX_TAG" >> "$GITHUB_OUTPUT"
+          echo "RV_TAG=$RV_TAG" >> "$GITHUB_OUTPUT"
+          echo "MORPHE_TAG=$MORPHE_TAG" >> "$GITHUB_OUTPUT"
+          echo "RVX_A6_7_TAG=$RVX_A6_7_TAG" >> "$GITHUB_OUTPUT"
+          echo "BUILD_LOG<<${DELIM}" >> "$GITHUB_OUTPUT"
+          cat build.md >> "$GITHUB_OUTPUT"
+          echo "${DELIM}" >> "$GITHUB_OUTPUT"
+          cp -f build.md build.tmp
+
+      - name: Upload rvx-a6-7 to release
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && (inputs.publish || github.event_name == 'push') && steps.get_output.outputs.RVX_A6_7_LOG != '' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          body: ${{ steps.get_output.outputs.RVX_A6_7_LOG }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ./build/*rvx-a6-7.apk
+          release_name: 'ReVanced Extended Android6-7'
+          tag: ${{ steps.get_output.outputs.RVX_A6_7_TAG }}
+          target_commit: ${{ github.sha }}
+          prerelease: false
+          file_glob: true
+          overwrite: true
+          make_latest: false
+
+      - name: Upload rv to release
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && (inputs.publish || github.event_name == 'push') && steps.get_output.outputs.RV_LOG != '' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          body: ${{ steps.get_output.outputs.RV_LOG }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ./build/*rv.apk
+          release_name: 'ReVanced'
+          tag: ${{ steps.get_output.outputs.RV_TAG }}
+          target_commit: ${{ github.sha }}
+          prerelease: false
+          file_glob: true
+          overwrite: true
+          make_latest: false
+
+      - name: Upload morphe to release
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && (inputs.publish || github.event_name == 'push') && steps.get_output.outputs.MORPHE_LOG != '' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          body: ${{ steps.get_output.outputs.MORPHE_LOG }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ./build/*morphe.apk
+          release_name: 'Morphe'
+          tag: ${{ steps.get_output.outputs.MORPHE_TAG }}
+          target_commit: ${{ github.sha }}
+          prerelease: false
+          file_glob: true
+          overwrite: true
+          make_latest: true
+
+      - name: Upload rvx to release
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && (inputs.publish || github.event_name == 'push') && steps.get_output.outputs.RVX_LOG != '' }}
+        uses: svenstaro/upload-release-action@v2
+        with:
+          body: ${{ steps.get_output.outputs.RVX_LOG }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: ./build/*rvx-anddea.apk
+          release_name: 'ReVanced Extended anddea'
+          tag: ${{ steps.get_output.outputs.RVX_TAG }}
+          target_commit: ${{ github.sha }}
+          prerelease: false
+          file_glob: true
+          overwrite: true
+          make_latest: false
+
+      - name: Update changelog
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && inputs.publish }}
+        id: update_config
+        run: |
+          git checkout -f update || git switch --discard-changes --orphan update
+          cp -f build.tmp build.md
+
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && inputs.publish }}
+        with:
+          branch: update
+          file_pattern: build.md
+
+      - name: Delete older releases ai
+        if: ${{ !startsWith(github.ref, 'refs/heads/test/apkmirror-') && inputs.publish }}
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { data: releases } = await github.rest.repos.listReleases({ ...context.repo });
+            const config = [{ p: /rv$/, k: 2 }, { p: /morphe$/, k: 2 }, { p: /rvx-anddea$/, k: 2 }];
+
+            for (const {p, k} of config) {
+              // Keep only the newest regular releases; prereleases and drafts are not used by this workflow.
+              const target = releases.filter(r => !r.prerelease && !r.draft && p.test(r.tag_name)).slice(k);
+              for (const r of target) {
+                await github.rest.repos.deleteRelease({ ...context.repo, release_id: r.id }).catch(() => {});
+                await github.rest.git.deleteRef({ ...context.repo, ref: `tags/${r.tag_name}` }).catch(() => {});
+              }
+            }
