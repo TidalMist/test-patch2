@@ -33,6 +33,7 @@ reseam-args = [
   "--option", "GmsCore support.packageNameYouTube=app.rvx.android.youtube",
   "--option", "Theme.darkThemeColor=@color/m3_ref_palette_dynamic_neutral_variant6",
   "--option", "Theme.lightThemeColor=@color/m3_ref_palette_dynamic_neutral_variant98",
+  "--option", 'app.custom.settingseditor.editSettings.changes=[{"key":"morphe_dark_theme","path":"/default","value":"custom"},{"key":"morphe_light_theme","path":"/default","value":"custom"}]',
 ]
 rv-brand = "rvx-anddea"
 
@@ -113,7 +114,7 @@ build-mode = "apk"
 rv-brand = "rv"
 patcher-args = "-e 'Theme' -O'Dark theme background color'=#FF212121"
 included-patches = "'Change version code'"
-excluded-patches = "'Change header' 'Custom branding'"
+excluded-patches = "'Custom branding' 'Change header'"
 apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
 [BlackA6-7]
 enabled = false
