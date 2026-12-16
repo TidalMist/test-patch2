@@ -7,6 +7,6 @@ Use [zygisk-detach](https://github.com/j-hc/zygisk-detach) to detach YouTube and
   
 Reseam patches: anddea/revanced-patches@v5.0.0-dev.2
 [Changelog](https://github.com/anddea/revanced-patches/releases/tag/v5.0.0-dev.2)
-Reseam patches: TidalMist/custom-theme-defaults@v1.0.0
-[Changelog](https://github.com/TidalMist/custom-theme-defaults/releases/tag/v1.0.0)
+Reseam patches: TidalMist/reseam-settings-editor@v2.0.1
+[Changelog](https://github.com/TidalMist/reseam-settings-editor/releases/tag/v2.0.1)
 CLI: Reseam 1.4.1  
