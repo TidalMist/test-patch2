@@ -11,7 +11,13 @@ patch_release_json() {
 			gh_req "$url/tags/$tag" -
 			;;
 		latest) gh_req "$url/latest" - ;;
-		*) gh_req "$url/tags/${version#v}" - ;;
+		*)
+			if [[ "$version" == v* ]]; then
+				gh_req "$url/tags/$version" - || gh_req "$url/tags/${version#v}" -
+			else
+				gh_req "$url/tags/$version" -
+			fi
+			;;
 	esac
 }
 
