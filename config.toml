@@ -24,6 +24,7 @@ app-name = "youtube-darker-materialyou"
 pkg-name = "com.google.android.youtube"
 version = "auto"
 patches-source = "anddea/revanced-patches"
+reseam-bundles = ["anddea/revanced-patches", "TidalMist/test-patch"]
 patches-version = "dev"
 reseam-args = [
   "--option", "GmsCore support.gmsCoreVendorGroupId=app.revanced",
