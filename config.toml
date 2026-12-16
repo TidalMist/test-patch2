@@ -20,6 +20,7 @@ excluded-patches = ""
 remove-rv-integrations-checks = false
 apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
 [YouTube-Darker-MaterialYou-RVX-Anddea]
+enabled = true
 app-name = "youtube-darker-materialyou"
 pkg-name = "com.google.android.youtube"
 version = "auto"
@@ -51,6 +52,7 @@ included-patches = "'Disable Play Store updates'"
 excluded-patches = "'Change header' 'Custom branding'"
 apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
 [YouTube-Darker-MaterialYou-Morphe]
+enabled = false
 app-name = "youtube-darker-materialyou"
 pkg-name = "com.google.android.youtube"
 version = "auto"
