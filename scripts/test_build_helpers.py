@@ -322,6 +322,7 @@ JSON
         expected_disabled = {
             "YouTube-RVX-Anddea",
             "YouTube-Morphe",
+            "YouTube-Darker-MaterialYou-Morphe",
             "MaterialYou-rv",
             "Darker-MaterialYou-rv",
             "Black-rv",
