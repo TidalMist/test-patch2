@@ -329,7 +329,7 @@ config_update() {
 				elif [ "$cli_ver" = "latest" ]; then
 					cli_release=$(gh_req "$cli_rel/latest" -) || continue
 				else
-					cli_release=$(gh_req "$cli_rel/tags/${cli_ver#v}" -) || continue
+					cli_release=$(patch_release_json "$cli_src" "$cli_ver") || continue
 				fi
 				cli_tag=$(jq -e -r '.tag_name | strings' <<<"$cli_release") || abort "config_update error: No Reseam CLI release tag"
 				jq -e '[.assets[]? | select(.name == "reseam-linux-x64")] | length == 1' <<<"$cli_release" >/dev/null ||
