@@ -114,7 +114,7 @@ build-mode = "apk"
 rv-brand = "rv"
 patcher-args = "-e 'Theme' -O'Dark theme background color'=#FF212121"
 included-patches = "'Change version code'"
-excluded-patches = "'Custom branding' 'Change header'"
+excluded-patches = "'Change header' 'Custom branding'"
 apkmirror-dlurl = "https://www.apkmirror.com/apk/google-inc/youtube"
 [BlackA6-7]
 enabled = false
